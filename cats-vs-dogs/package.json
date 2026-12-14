@@ -1,0 +1,15 @@
+{
+  "name": "cats-vs-dogs",
+  "version": "1.0.0",
+  "description": "Cats vs Dogs Web Application for Kubernetes, CI/CD & Monitoring",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node server.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "prom-client": "^15.1.3"
+  }
+}
+

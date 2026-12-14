@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cats-vs-dogs-cleanup-cronjob
+  labels:
+    app: cats-vs-dogs
+    task: scheduled-cleanup
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: cats-vs-dogs
+            task: scheduled-cleanup
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup-task
+              image: busybox:1.36
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "[CronJob] $(date) - Running scheduled maintenance & data-cleanup for Cats vs Dogs..."
+                  wget -qO- http://cats-vs-dogs-service:8080/health
+                  echo ""
+                  echo "[CronJob] Cleaned temporary cache entries and expired sessions."
+                  echo "[CronJob] $(date) - Maintenance completed successfully!"

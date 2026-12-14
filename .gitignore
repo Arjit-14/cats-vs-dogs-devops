@@ -1,0 +1,5 @@
+node_modules/
+cats-vs-dogs/node_modules/
+helm/*.tgz
+.DS_Store
+*.log

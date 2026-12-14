@@ -1,0 +1,91 @@
+name: Cats vs Dogs CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Test Application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Dependencies (Build Stage)
+        working-directory: ./cats-vs-dogs
+        run: npm install
+
+      - name: Run Automated Tests (Test Stage)
+        working-directory: ./cats-vs-dogs
+        run: npm test
+
+  publish-docker-image:
+    name: Build & Publish Docker Image
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./cats-vs-dogs
+          push: true
+          build-args: |
+            APP_VERSION=v2.${{ github.run_number }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs:v2.${{ github.run_number }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs:latest
+
+  deploy-to-kubernetes:
+    name: Deploy to Kubernetes Cluster
+    needs: publish-docker-image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Start Kubernetes Cluster (KinD)
+        uses: helm/kind-action@v1
+
+      - name: Apply ConfigMap, Secret, Deployment & Service
+        run: |
+          kubectl apply -f k8s/configmap.yaml
+          kubectl create secret generic cats-vs-dogs-db-secret \
+            --from-literal=DB_USER=catsdogs_admin \
+            --from-literal=DB_PASSWORD=SampleDbPass2026 \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+
+      - name: Deploy Updated Docker Image to Kubernetes
+        run: |
+          kubectl set image deployment/cats-vs-dogs-deployment \
+            cats-vs-dogs=${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs:v2.${{ github.run_number }}
+          kubectl rollout status deployment/cats-vs-dogs-deployment --timeout=120s
+
+      - name: Verify Deployment, Pods & Application Accessibility
+        run: |
+          kubectl get deployments
+          kubectl get pods -o wide
+          kubectl describe deployment cats-vs-dogs-deployment | grep Image
+          kubectl port-forward svc/cats-vs-dogs-service 8080:8080 &
+          sleep 3
+          curl -sf http://localhost:8080/health
+          echo ""
+          curl -sf http://localhost:8080/ | grep -o "Release v2\.[0-9]*"

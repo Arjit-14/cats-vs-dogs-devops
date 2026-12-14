@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-vs-dogs-deployment
+  labels:
+    app: cats-vs-dogs
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: cats-vs-dogs
+  template:
+    metadata:
+      labels:
+        app: cats-vs-dogs
+    spec:
+      containers:
+        - name: cats-vs-dogs
+          image: arjit2547113/cats-vs-dogs:v2
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: cats-vs-dogs-config
+            - secretRef:
+                name: cats-vs-dogs-db-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+

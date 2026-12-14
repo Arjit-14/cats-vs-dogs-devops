@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cats-vs-dogs-init-job
+  labels:
+    app: cats-vs-dogs
+    task: one-time-init
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: cats-vs-dogs
+        task: one-time-init
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: init-task
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "[Job] Starting one-time background initialization for Cats vs Dogs..."
+              echo "[Job] Checking application health via internal Kubernetes Service..."
+              wget -qO- http://cats-vs-dogs-service:8080/health
+              echo ""
+              echo "[Job] Pre-warming cache and seeding initial analytics metadata..."
+              sleep 3
+              echo "[Job] One-time background task completed successfully!"

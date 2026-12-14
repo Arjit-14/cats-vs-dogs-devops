@@ -1,0 +1,24 @@
+replicaCount: 2
+
+image:
+  repository: arjit2547113/cats-vs-dogs
+  tag: v2
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 8081
+  targetPort: 3000
+  nodePort: 30081
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "250m"
+    memory: "256Mi"
+
+config:
+  appEnv: "staging"
+  appMessage: "Deployed via Helm Chart (Revision 1)!"
